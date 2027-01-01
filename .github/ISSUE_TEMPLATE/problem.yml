@@ -1,0 +1,48 @@
+name: Report a problem
+description: Something in Coin Catalog isn't working
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for letting me know. Everyone can read this page, so please leave out your keys and anything private about your collection."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What were you doing, and what did you expect instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Coin Catalog version
+      description: It's at the bottom of the Help tab, such as 0.8.3.
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Home Assistant version
+      description: See Settings > About, such as 2026.12.4.
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where did you see it?
+      options:
+        - Computer browser
+        - Android app
+        - iPhone or iPad app
+        - Somewhere else
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages from the log (optional)
+      description: "Settings > System > Logs, then search for coin_catalog. Check it for anything private first."
+      render: text
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Pictures (optional)
+      description: You can drag screenshots here.
