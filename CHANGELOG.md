@@ -2,6 +2,25 @@
 
 What changed in each version of Coin Catalog, newest first.
 
+## 0.8.3 (January 1, 2027)
+
+**Fixed**
+
+- **A garbled answer no longer stops the nightly update.** If PCGS or metalpriceapi.com sends back something the app can't read, such as a "down for maintenance" page, the app notes it and carries on. Numista lookups now show a clear message in the same case.
+
+**New**
+
+- **New name on the Marketplace page.** The page and the logo now say **My Coin Catalog**, the same as the top of the Coins page. In Home Assistant's settings the app is still listed as Coin Catalog.
+- **Pictures of the app** on the main page, made with a sample collection.
+- **A "Report a problem" form** on GitHub that asks for the details needed to help you.
+
+**Changed**
+
+- **A shorter main page.** The [full feature list](docs/FEATURES.md) and [how the app uses each provider's data](docs/DATA-TERMS.md) now have their own pages.
+- The install guide no longer says to wait until the app is published.
+
+Your catalog and photos are not changed by this update.
+
 ## 0.8.2 (January 1, 2027)
 
 Fixes from the Marketplace (formerly HACS) review. Thanks to [Franck Nijhof](https://github.com/frenck) for the careful read.

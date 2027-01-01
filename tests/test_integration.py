@@ -1109,6 +1109,38 @@ async def test_slow_services_do_not_stop_the_nightly_refresh(hass: HomeAssistant
         await NumistaClient(async_get_clientsession(hass), "k").coin_type("1")
 
 
+async def test_garbled_answers_do_not_stop_the_nightly_refresh(hass: HomeAssistant, aioclient_mock):
+    """A maintenance page or an empty answer is a note in the refresh, not a crash."""
+    import pytest
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    from custom_components.coin_catalog.api import ApiError, MetalsClient, NumistaClient
+
+    entry = await _setup(hass, data={"metals_key": "m", "pcgs_token": "tok"})
+    catalog = entry.runtime_data
+    for number in ("7000", "7001"):
+        await catalog.save_coin({"title": number, "pcgs_number": number, "grade": 65})
+    spot = "https://api.metalpriceapi.com/v1/latest"
+    numista = NumistaClient(async_get_clientsession(hass), "k")
+    for answer in ("<html>Down for maintenance</html>", "", "null", "[]", "5"):
+        aioclient_mock.clear_requests()
+        aioclient_mock.get(spot, text=answer)
+        aioclient_mock.get(f"{PCGS}/coindetail/GetCoinFactsByGrade", text=answer)
+        aioclient_mock.get(f"{NUM}/types/1", text=answer)
+        aioclient_mock.get(f"{NUM}/types", text=answer)
+        result = await catalog.refresh_values()
+        assert result["refreshed"] == 0 and len(result["notes"]) == 3, answer
+        assert all("unexpected answer" in n for n in result["notes"]), result
+        for call in (numista.coin_type("1"), numista.search("morgan")):
+            with pytest.raises(ApiError, match="unexpected answer"):
+                await call
+    for rates in ("[]", '{"USDXAU": "soon"}', '{"XAU": []}', "5"):
+        aioclient_mock.clear_requests()
+        aioclient_mock.get(spot, text='{"success": true, "rates": %s}' % rates)
+        with pytest.raises(ApiError):
+            await MetalsClient(async_get_clientsession(hass), "m").latest()
+
+
 async def test_emptied_key_is_removed(hass: HomeAssistant):
     """A key entered at setup and emptied under Configure is no longer used or kept."""
     entry = await _setup(hass, data={"pcgs_token": "tok", "numista_key": "num", "metals_key": "met", "refresh_hour": 4})

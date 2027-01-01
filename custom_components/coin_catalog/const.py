@@ -5,7 +5,7 @@ from __future__ import annotations
 DOMAIN = "coin_catalog"
 STORAGE_KEY = "coin_catalog.catalog"
 # The app's version. Keep it the same as "version" in manifest.json.
-VERSION = "0.8.2"
+VERSION = "0.8.3"
 STORAGE_VERSION = 1
 
 # PCGS's logo (Exhibit A of its End User Agreement) isn't shipped with the app.

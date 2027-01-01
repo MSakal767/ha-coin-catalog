@@ -106,6 +106,8 @@ class PcgsClient:
                 data = await resp.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError) as err:
             raise ApiError(f"Could not reach PCGS: {str(err) or 'no answer in time'}") from err
+        except ValueError as err:  # not JSON, such as a maintenance page
+            raise ApiError("PCGS sent an unexpected answer") from err
         if not isinstance(data, dict):
             raise ApiError("PCGS sent an unexpected answer")
         if data.get("IsValidRequest") is False or (
@@ -255,9 +257,15 @@ class NumistaClient:
                         raise ApiError("Numista is not taking more requests right now (limit reached)")
                     if resp.status >= 400:
                         raise ApiError(f"Numista answered {resp.status}")
-                    return await resp.json(content_type=None)
+                    data = await resp.json(content_type=None)
             except (aiohttp.ClientError, TimeoutError) as err:
                 raise ApiError(f"Could not reach Numista: {str(err) or 'no answer in time'}") from err
+            except ValueError as err:  # not JSON, such as a maintenance page
+                raise ApiError("Numista sent an unexpected answer") from err
+        # Only the list of issues may come as a plain list.
+        if not isinstance(data, dict) and not (isinstance(data, list) and path.endswith("/issues")):
+            raise ApiError("Numista sent an unexpected answer")
+        return data
 
     async def coin_type(self, numista_id: str) -> dict[str, Any]:
         """Details of one coin type, for display only."""
@@ -363,15 +371,24 @@ class MetalsClient:
                 data = await resp.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError) as err:
             raise ApiError(f"Could not reach the spot price feed: {str(err) or 'no answer in time'}") from err
+        except ValueError as err:  # not JSON, such as a maintenance page
+            raise ApiError("Spot price feed sent an unexpected answer") from err
+        if not isinstance(data, dict):
+            raise ApiError("Spot price feed sent an unexpected answer")
         if not data.get("success", True) or "rates" not in data:
             raise ApiError("Spot price feed refused the request")
         rates = data["rates"]
+        if not isinstance(rates, dict):
+            raise ApiError("Spot price feed sent an unexpected answer")
         out: dict[str, float] = {}
-        for code, name in (("XAU", "gold"), ("XAG", "silver"), ("XPT", "platinum")):
-            if rates.get(f"USD{code}"):
-                out[name] = round(float(rates[f"USD{code}"]), 2)
-            elif rates.get(code):
-                out[name] = round(1 / float(rates[code]), 2)
+        try:
+            for code, name in (("XAU", "gold"), ("XAG", "silver"), ("XPT", "platinum")):
+                if rates.get(f"USD{code}"):
+                    out[name] = round(float(rates[f"USD{code}"]), 2)
+                elif rates.get(code):
+                    out[name] = round(1 / float(rates[code]), 2)
+        except (TypeError, ValueError, ZeroDivisionError) as err:
+            raise ApiError("Spot price feed sent an unexpected answer") from err
         if not out:
             raise ApiError("Spot price feed sent no metal prices")
         return out

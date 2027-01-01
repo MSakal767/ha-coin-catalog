@@ -10,7 +10,7 @@ Coin Catalog is for managing your own collection, for personal, non-commercial u
 - Optional keys for values: a Numista API key, a PCGS API token and a metalpriceapi.com key. The app works without them; you can type values yourself.
 
 ## Option 1: install from the Marketplace (formerly HACS)
-Use this once Coin Catalog is published on GitHub. In Home Assistant 2026.11 and newer, HACS is built in as the Marketplace.
+This is the easiest way, and it tells you when there is an update. In Home Assistant 2026.11 and newer, HACS is built in as the Marketplace.
 
 1. Go to **Settings > Marketplace**. The first time, accept the warning so Home Assistant can install community content.
 2. Select **Add from link** in the upper-right corner.
