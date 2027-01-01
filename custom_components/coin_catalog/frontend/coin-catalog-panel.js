@@ -2,6 +2,10 @@
 
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// A link to an address from another service, only when it is a web address.
+// Anything else (javascript: for example) is shown as plain text.
+const webLink = (url, text) =>
+  /^https?:\/\//i.test(String(url ?? "")) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text);
 const money = (v) =>
   v === null || v === undefined || v === "" ? "–" : Number(v).toLocaleString(undefined, { style: "currency", currency: "USD" });
 const DOMAIN = "coin_catalog";
@@ -1545,7 +1549,7 @@ class CoinCatalogPanel extends HTMLElement {
           <div><strong>${esc(d.title)}</strong><div class="small">${esc(d.issuer || "")} ${esc(d.years)}</div>
           <div class="small">${[d.composition, d.weight && d.weight + " g", d.size && d.size + " mm"].filter(Boolean).map(esc).join(" · ")}</div></div>
         </div>
-        ${(d.picture_credits || []).map((c) => `<div class="muted small">${c.side === "obverse" ? "Obverse" : "Reverse"} photo: ${c.copyright_url ? `<a href="${esc(c.copyright_url)}" target="_blank" rel="noopener">${esc(c.copyright || "credit")}</a>` : esc(c.copyright || "")}${c.license ? ` · ${c.license_url ? `<a href="${esc(c.license_url)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)}` : ""}</div>`).join("")}
+        ${(d.picture_credits || []).map((c) => `<div class="muted small">${c.side === "obverse" ? "Obverse" : "Reverse"} photo: ${webLink(c.copyright_url, c.copyright || (c.copyright_url ? "credit" : ""))}${c.license ? ` · ${webLink(c.license_url, c.license)}` : ""}</div>`).join("")}
         ${d.obverse ? `<div class="small"><em>Obverse:</em> ${esc(d.obverse)}</div>` : ""}
         ${d.reverse ? `<div class="small"><em>Reverse:</em> ${esc(d.reverse)}</div>` : ""}
         ${matching.length ? `<div class="small"><strong>${year ? "This year's issues" : "Issues"}</strong>

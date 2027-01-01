@@ -1059,3 +1059,110 @@ def test_enlarge_photo():
     assert "2 of 3" in out["first"]["html"]
     assert out["next"] == "/signed/c1/extra"
     assert out["actual"] is True and out["closed"] is True
+
+
+async def test_delete_coin_disk_work_in_executor(hass: HomeAssistant, hass_ws_client):
+    """Deleting an item does its disk work off the event loop, with or without photos."""
+    import shutil
+    import threading
+
+    entry = await _setup(hass)
+    catalog = entry.runtime_data
+    with_photo = await catalog.save_coin({"title": "a"})
+    without = await catalog.save_coin({"title": "b"})
+    folder = catalog.photo_dir / with_photo
+    await hass.async_add_executor_job(lambda: (folder.mkdir(parents=True), (folder / "obverse.jpg").write_bytes(b"x")))
+    threads = []
+    real = shutil.rmtree
+
+    def rmtree(*args, **kwargs):
+        threads.append(threading.get_ident())
+        return real(*args, **kwargs)
+
+    with patch("custom_components.coin_catalog.catalog.shutil.rmtree", rmtree):
+        await catalog.delete_coin(with_photo)
+        await catalog.delete_coin(without)
+    assert len(threads) == 2 and threading.get_ident() not in threads
+    assert not await hass.async_add_executor_job(folder.exists)
+    assert not catalog.data["coins"]
+
+
+async def test_slow_services_do_not_stop_the_nightly_refresh(hass: HomeAssistant, aioclient_mock):
+    """A timeout is a note in the refresh, for every service, and the other items still run."""
+    import pytest
+
+    from custom_components.coin_catalog.api import ApiError, NumistaClient
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    aioclient_mock.get("https://api.metalpriceapi.com/v1/latest", exc=TimeoutError())
+    aioclient_mock.get(f"{NUM}/types/1", exc=TimeoutError())
+    aioclient_mock.get(f"{PCGS}/coindetail/GetCoinFactsByGrade", exc=TimeoutError())
+    entry = await _setup(hass, data={"metals_key": "m", "pcgs_token": "tok"})
+    catalog = entry.runtime_data
+    for number in ("7000", "7001"):
+        await catalog.save_coin({"title": number, "pcgs_number": number, "grade": 65})
+    result = await catalog.refresh_values()
+    assert result["refreshed"] == 0
+    assert len(result["notes"]) == 3 and all("no answer in time" in n for n in result["notes"])
+    assert catalog.data["meta"]["last_refresh"]
+    with pytest.raises(ApiError, match="no answer in time"):
+        await NumistaClient(async_get_clientsession(hass), "k").coin_type("1")
+
+
+async def test_emptied_key_is_removed(hass: HomeAssistant):
+    """A key entered at setup and emptied under Configure is no longer used or kept."""
+    entry = await _setup(hass, data={"pcgs_token": "tok", "numista_key": "num", "metals_key": "met", "refresh_hour": 4})
+    from custom_components.coin_catalog import async_setup_entry
+
+    with patch("custom_components.coin_catalog.async_setup_entry", wraps=async_setup_entry) as setup:
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {"numista_key": "num", "metals_key": ""})
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        assert setup.call_count == 1  # one save, one reload
+    used = entry.runtime_data.options
+    assert used["numista_key"] == "num"
+    assert "pcgs_token" not in used and not used.get("metals_key")
+    assert not {"pcgs_token", "numista_key", "metals_key"} & set(entry.data)
+    # The form no longer offers the old key either.
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    shown = {str(k): (k.description or {}).get("suggested_value") for k in result["data_schema"].schema}
+    assert shown["pcgs_token"] is None and shown["numista_key"] == "num"
+
+
+def test_numista_credit_links_are_web_addresses():
+    """Only http and https addresses from Numista become links (run in node)."""
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    node = shutil.which("node")
+    if not node:
+        return
+    panel = Path(__file__).parent.parent / "custom_components" / "coin_catalog" / "frontend" / "coin-catalog-panel.js"
+    script = (
+        "let Cls;"
+        "globalThis.HTMLElement = class { attachShadow() { this.shadowRoot = { querySelector: () => null, querySelectorAll: () => [] }; return this.shadowRoot; } };"
+        "globalThis.customElements = { define(_n, c) { Cls = c; }, get() {} };"
+        "globalThis.window = globalThis;"
+        f"await import({json.dumps(panel.as_uri())});"
+        "const p = new Cls(); let html = ''; p._lookupBox = (h) => { html = h; }; p._readForm = () => ({ numista_id: '1' });"
+        "const run = async (copyright_url, license_url) => {"
+        " p._ws = async () => ({ title: 't', years: '', numista_id: '1', url: 'https://en.numista.com/1', picture_credits: [{ side: 'obverse', copyright: 'Ann', copyright_url, license: 'CC', license_url }] });"
+        " await p._numistaShow(); return html; };"
+        "console.log(JSON.stringify({ good: await run('https://a.example/', 'http://b.example/'), bad: await run('javascript:alert(1)', ' JavaScript:alert(2)') }));"
+    )
+    out = json.loads(subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert 'href="https://a.example/"' in out["good"] and 'href="http://b.example/"' in out["good"]
+    assert "javascript:" not in out["bad"].lower() and "Ann" in out["bad"] and "CC" in out["bad"]
+
+
+def test_change_log_has_this_version():
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).parent.parent
+    version = json.loads((root / "custom_components/coin_catalog/manifest.json").read_text())["version"]
+    log = (root / "CHANGELOG.md").read_text()
+    assert log.index(f"## {version} (") == log.index("## ")

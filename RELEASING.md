@@ -5,6 +5,7 @@ Repository: https://github.com/MSakal767/ha-coin-catalog.
 Each version is published as a git tag and a GitHub release. The Marketplace (formerly HACS) reads the releases, so people see the update under **Settings > Updates** and can go back to an earlier version.
 
 1. **Set the version** in `custom_components/coin_catalog/manifest.json`, for example `"version": "0.7.0"`, and the same in `VERSION` in `custom_components/coin_catalog/const.py`. Update the version line in `README.md` to match. An open Coins page compares its own version with `VERSION` and asks to be reloaded when they differ.
+   Add the version and what changed at the top of `CHANGELOG.md`.
 2. **Run the tests** locally: `pytest`.
 3. **Push to GitHub** and wait for both checks to pass: **Validate** (Marketplace) and **Validate with hassfest**.
 4. **Tag the commit** with the same number and a `v` in front: `git tag v0.7.0`, then `git push origin v0.7.0`.

@@ -36,6 +36,9 @@ from .const import (
     PCGS_DAILY_LIMIT,
 )
 
+# The keys a person can enter at setup and later empty under Configure.
+KEYS = (CONF_PCGS_TOKEN, CONF_NUMISTA_KEY, CONF_METALS_KEY)
+
 SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 MONEY = NumberSelector(NumberSelectorConfig(min=0, max=100000, step=0.01, mode=NumberSelectorMode.BOX, unit_of_measurement="USD/oz"))
 
@@ -89,6 +92,15 @@ class CoinCatalogConfigFlow(ConfigFlow, domain=DOMAIN):
 class CoinCatalogOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(data=_clean(user_input))
+            options = _clean(user_input)
+            # Keys entered at setup are in entry.data. From the first save here
+            # they live in the options only, so an emptied key is really gone.
+            # Data and options are saved in one update, so the app reloads once.
+            self.hass.config_entries.async_update_entry(
+                self.config_entry,
+                data={k: v for k, v in self.config_entry.data.items() if k not in KEYS},
+                options=options,
+            )
+            return self.async_create_entry(data=options)
         current = {**self.config_entry.data, **self.config_entry.options}
         return self.async_show_form(step_id="init", data_schema=_schema(current, with_spot=True))

@@ -383,8 +383,8 @@ class Catalog:
         for sub in self.data["submissions"].values():
             sub["items"] = [i for i in sub.get("items", []) if i.get("coin_id") != coin_id]
         folder = self.photo_dir / coin_id
-        if folder.exists():
-            await self.hass.async_add_executor_job(shutil.rmtree, folder)
+        # All disk work, the check for a missing folder included, runs in the executor.
+        await self.hass.async_add_executor_job(lambda: shutil.rmtree(folder, ignore_errors=True))
         await self._save()
 
     # ---- photos --------------------------------------------------------------

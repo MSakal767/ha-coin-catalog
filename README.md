@@ -23,7 +23,7 @@ Your catalog lives in your own Home Assistant. There's no Coin Catalog account a
 
 Got a shoebox, a safe or just one favorite silver dollar? **[Install it](INSTALL.md)** and start with the coin you'd never sell.
 
-*Version 0.8.1 (`v0.8.1`)*
+*Version 0.8.2 (`v0.8.2`). See what changed in the [change log](CHANGELOG.md).*
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support%20the%20project-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/msakal767)
 

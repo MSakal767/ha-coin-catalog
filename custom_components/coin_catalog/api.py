@@ -104,8 +104,8 @@ class PcgsClient:
                 if resp.status >= 400:
                     raise ApiError(f"PCGS answered {resp.status}")
                 data = await resp.json(content_type=None)
-        except aiohttp.ClientError as err:
-            raise ApiError(f"Could not reach PCGS: {err}") from err
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise ApiError(f"Could not reach PCGS: {str(err) or 'no answer in time'}") from err
         if not isinstance(data, dict):
             raise ApiError("PCGS sent an unexpected answer")
         if data.get("IsValidRequest") is False or (
@@ -256,8 +256,8 @@ class NumistaClient:
                     if resp.status >= 400:
                         raise ApiError(f"Numista answered {resp.status}")
                     return await resp.json(content_type=None)
-            except aiohttp.ClientError as err:
-                raise ApiError(f"Could not reach Numista: {err}") from err
+            except (aiohttp.ClientError, TimeoutError) as err:
+                raise ApiError(f"Could not reach Numista: {str(err) or 'no answer in time'}") from err
 
     async def coin_type(self, numista_id: str) -> dict[str, Any]:
         """Details of one coin type, for display only."""
@@ -361,8 +361,8 @@ class MetalsClient:
                 if resp.status >= 400:
                     raise ApiError(f"Spot price feed answered {resp.status}")
                 data = await resp.json(content_type=None)
-        except aiohttp.ClientError as err:
-            raise ApiError(f"Could not reach the spot price feed: {err}") from err
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise ApiError(f"Could not reach the spot price feed: {str(err) or 'no answer in time'}") from err
         if not data.get("success", True) or "rates" not in data:
             raise ApiError("Spot price feed refused the request")
         rates = data["rates"]
