@@ -1,0 +1,105 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Coin Catalog",
+        "description": "Every key is optional. Without keys you can still catalog coins and type values yourself. Keys stay in your Home Assistant and are only sent to the service they belong to.",
+        "data": {
+          "pcgs_token": "PCGS API token",
+          "numista_key": "Numista API key",
+          "metals_key": "metalpriceapi.com key (spot prices)",
+          "pcgs_daily_budget": "PCGS lookups to use each night",
+          "refresh_hour": "Hour of the nightly value refresh (0-23)",
+          "upc_lookup": "Look up new package barcodes on UPCitemdb"
+        },
+        "data_description": {
+          "pcgs_token": "From your free PCGS account at pcgs.com/publicapi. Gives PCGS price guide values. PCGS allows 100 lookups a day.",
+          "numista_key": "Your own key from a free Numista API account at numista.com/api; you accept Numista's API terms when you make it. Gives coin search, details, photos and price estimates, shown live and never stored.",
+          "metals_key": "Free key from metalpriceapi.com for gold, silver and platinum spot prices. You can type spot prices in the settings instead.",
+          "pcgs_daily_budget": "Leaves the rest of PCGS's 100 daily lookups for lookups you make by hand.",
+          "upc_lookup": "Free, with no key or account: 100 lookups a day. Only barcodes your catalog hasn't seen are sent, and each answer is kept."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Coin Catalog is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Coin Catalog settings",
+        "description": "Change keys, the nightly refresh, or type spot prices yourself. A typed spot price is used instead of the live one. Pick the AI the app asks to read photos and suggest missing details.",
+        "data": {
+          "pcgs_token": "PCGS API token",
+          "numista_key": "Numista API key",
+          "metals_key": "metalpriceapi.com key (spot prices)",
+          "pcgs_daily_budget": "PCGS lookups to use each night",
+          "refresh_hour": "Hour of the nightly value refresh (0-23)",
+          "manual_gold_spot": "Gold spot price (typed)",
+          "manual_silver_spot": "Silver spot price (typed)",
+          "manual_platinum_spot": "Platinum spot price (typed)",
+          "upc_lookup": "Look up new package barcodes on UPCitemdb",
+          "ai_task_entity": "AI for photo reading and missing details"
+        },
+        "data_description": {
+          "upc_lookup": "Free, with no key or account: 100 lookups a day. Only barcodes your catalog hasn't seen are sent, and each answer is kept.",
+          "ai_task_entity": "An AI Task entity from Settings > Devices & services, such as Ollama, OpenAI, Google Gemini or Anthropic. Leave blank to use the one picked under Settings > System > AI (AI suggestions, Data generation tasks). PCGS data, prices and storage places are never sent to it."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "total_value": {
+        "name": "Collection value"
+      },
+      "total_cost": {
+        "name": "Collection cost"
+      },
+      "gain": {
+        "name": "Gain or loss"
+      },
+      "melt_value": {
+        "name": "Melt value"
+      },
+      "coin_count": {
+        "name": "Coins"
+      },
+      "wanted_count": {
+        "name": "Want list"
+      },
+      "gold_spot": {
+        "name": "Gold spot price"
+      },
+      "silver_spot": {
+        "name": "Silver spot price"
+      },
+      "pcgs_calls_left": {
+        "name": "PCGS lookups left today"
+      },
+      "last_refresh": {
+        "name": "Last value refresh"
+      },
+      "mint_set_count": {
+        "name": "Mint sets"
+      },
+      "numista_requests_left": {
+        "name": "Numista requests left this month"
+      },
+      "grading_open": {
+        "name": "Coins away for grading"
+      }
+    }
+  },
+  "services": {
+    "refresh_values": {
+      "name": "Refresh coin values",
+      "description": "Refreshes spot prices and PCGS values now, within today's PCGS lookups."
+    },
+    "refresh_spot": {
+      "name": "Refresh spot prices",
+      "description": "Gets the latest gold, silver and platinum spot prices."
+    }
+  }
+}
